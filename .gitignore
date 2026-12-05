@@ -1,0 +1,10 @@
+# Respaldos y logs (cada carpeta tiene su propio .gitignore)
+backups/*.sql.gz
+backups/logs/
+# Credenciales de restauración, si alguien las guarda
+config/mysql-restore.cnf
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

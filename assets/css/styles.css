@@ -1,0 +1,6 @@
+/* assets/css/styles.css
+   Tailwind (CDN con tailwind.config en header.php) cubre casi todo.
+   Aquí solo lo que Tailwind no resuelve. */
+.overflow-x-auto::-webkit-scrollbar { height: 6px; }
+.overflow-x-auto::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 3px; }
+@media print { header, footer, .no-print { display: none !important; } }

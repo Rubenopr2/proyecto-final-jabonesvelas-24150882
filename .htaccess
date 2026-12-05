@@ -1,0 +1,16 @@
+# .htaccess (raíz) — Impide descargar o ejecutar por URL lo que no es una página
+Options -Indexes
+
+# Carpetas internas: configuración, SQL, includes, utilidades y respaldos
+# (funciona también si el proyecto está en una subcarpeta, p. ej. /aromaluz/)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|sql|includes|utilities|backups|docs)(/|$) - [F,L]
+</IfModule>
+
+# Archivos sensibles en cualquier lugar
+<FilesMatch "\.(sql|cnf|sh|md|gz|log|example)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>

@@ -1,0 +1,6 @@
+*.sql.gz
+*.sql
+*.tmp
+logs/
+!.htaccess
+!.gitignore

@@ -1,0 +1,11 @@
+# config/mysql-backup.cnf
+# Credenciales de backup_user para mysqldump (solo lectura).
+# La contraseña va ENTRE COMILLAS: sin ellas, el "#" se interpreta como comentario.
+# Credencial de laboratorio. En producción: fuera del repositorio y con permisos 600.
+# El .htaccess de la raíz bloquea el acceso HTTP a esta carpeta.
+
+[client]
+user     = backup_user
+password = "Backup_Aromaluz#2026!"
+host     = localhost
+port     = 3306
