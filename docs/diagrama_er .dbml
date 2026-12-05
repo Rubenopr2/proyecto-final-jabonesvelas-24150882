@@ -1,0 +1,278 @@
+// ============================================================
+// AROMALUZ — Diagrama E-R (dbdiagram.io)
+// Generado a partir de sql/01_schema.sql (17 tablas)
+// Los CHECK van como notas: DBML no los soporta de forma nativa.
+// ============================================================
+
+Enum especialidad_artesano {
+  jabones
+  velas
+  ambos
+}
+Enum tipo_producto {
+  jabon
+  vela
+  set
+}
+Enum estado_venta {
+  pendiente
+  completada
+  cancelada
+}
+Enum metodo_pago {
+  efectivo
+  tarjeta
+  transferencia
+}
+Enum estado_compra {
+  pendiente
+  recibida
+  cancelada
+}
+Enum unidad_medida {
+  g
+  kg
+  ml
+  l
+  pieza
+}
+Enum tipo_item {
+  producto
+  insumo
+}
+
+// ---------------- CATÁLOGOS ----------------
+Table municipios {
+  id_municipio int [pk, increment]
+  nombre       varchar(80) [not null, unique]
+  activo       tinyint [not null, default: 1]
+  Note: 'Municipios del estado'
+}
+
+Table roles {
+  id_rol         int [pk, increment]
+  nombre         varchar(30) [not null, unique, note: 'admin, vendedor, auditor']
+  descripcion    text
+  nivel_acceso   tinyint [not null, default: 1, note: 'CHECK BETWEEN 1 AND 10']
+  activo         tinyint [not null, default: 1]
+  fecha_creacion datetime [not null, default: `now()`]
+}
+
+Table categorias {
+  id_categoria int [pk, increment]
+  nombre       varchar(60) [not null, unique]
+  descripcion  text
+  activa       tinyint [not null, default: 1]
+}
+
+Table aromas {
+  id_aroma    int [pk, increment]
+  nombre      varchar(60) [not null, unique]
+  familia     varchar(40)
+  descripcion text
+  activo      tinyint [not null, default: 1]
+}
+
+Table artesanos {
+  id_artesano  int [pk, increment]
+  nombre       varchar(100) [not null]
+  id_municipio int [not null]
+  telefono     varchar(10) [note: 'CHECK 10 dígitos']
+  email        varchar(100) [unique]
+  especialidad especialidad_artesano [not null, default: 'ambos']
+  activo       tinyint [not null, default: 1]
+}
+
+Table proveedores {
+  id_proveedor int [pk, increment]
+  nombre       varchar(100) [not null, unique]
+  id_municipio int [not null]
+  contacto     varchar(100) [not null]
+  telefono     varchar(10) [not null, note: 'CHECK 10 dígitos']
+  email        varchar(100) [unique]
+  activo       tinyint [not null, default: 1]
+}
+
+// ---------------- ACTORES ----------------
+Table usuarios {
+  id_usuario      int [pk, increment]
+  username        varchar(50) [not null, unique]
+  password_hash   varchar(255) [not null]
+  nombre_completo varchar(120) [not null]
+  email           varchar(100) [not null, unique]
+  id_rol          int [not null]
+  activo          tinyint [not null, default: 1]
+  ultimo_login    datetime
+  fecha_creacion  datetime [not null, default: `now()`]
+}
+
+Table clientes {
+  id_cliente     int [pk, increment]
+  nombre         varchar(60) [not null]
+  apellido       varchar(60) [not null]
+  email          varchar(100) [unique]
+  telefono       varchar(10)
+  id_municipio   int [note: 'NULL = no registrado']
+  puntos_lealtad int [not null, default: 0]
+  fecha_registro date [not null, default: `(CURRENT_DATE)`]
+  activo         tinyint [not null, default: 1]
+
+  indexes {
+    (apellido, nombre) [name: 'idx_clientes_nombre']
+  }
+}
+
+// ---------------- PRODUCTO E INSUMOS ----------------
+Table productos {
+  id_producto      int [pk, increment]
+  sku              varchar(20) [not null, unique]
+  nombre           varchar(120) [not null]
+  descripcion      text
+  id_categoria     int [not null]
+  id_aroma         int [note: 'NULL = sin aroma']
+  id_artesano      int [not null, note: 'Quién lo elabora']
+  tipo             tipo_producto [not null]
+  presentacion     varchar(50) [not null]
+  peso_gramos      int
+  ingredientes     text
+  tiempo_quemado   int [note: 'Solo velas (CHECK condicional)']
+  costo_produccion decimal(10,2) [not null, note: 'CHECK > 0']
+  precio_venta     decimal(10,2) [not null, note: 'CHECK precio_venta > costo_produccion']
+  stock            int [not null, default: 0]
+  stock_minimo     int [not null, default: 5]
+  es_vegano        tinyint [not null, default: 0]
+  activo           tinyint [not null, default: 1]
+
+  indexes {
+    nombre [name: 'idx_productos_nombre']
+  }
+}
+
+Table insumos {
+  id_insumo      int [pk, increment]
+  nombre         varchar(100) [not null, unique]
+  unidad_medida  unidad_medida [not null]
+  stock          decimal(12,2) [not null, default: 0, note: 'CHECK >= 0']
+  stock_minimo   decimal(12,2) [not null, default: 0]
+  costo_unitario decimal(10,2) [not null, note: 'CHECK > 0']
+  id_proveedor   int [not null]
+  activo         tinyint [not null, default: 1]
+}
+
+// ---------------- TRANSACCIONES ----------------
+Table ventas {
+  id_venta    int [pk, increment]
+  folio       varchar(20) [not null, unique, note: 'V-2026-0001']
+  id_cliente  int [note: 'NULL = público general']
+  id_usuario  int [not null, note: 'Vendedor que cobra']
+  fecha_venta datetime [not null, default: `now()`]
+  subtotal    decimal(12,2) [not null, default: 0]
+  iva         decimal(12,2) [not null, default: 0]
+  descuento   decimal(12,2) [not null, default: 0, note: 'CHECK <= subtotal']
+  total       decimal(12,2) [not null, default: 0]
+  estado      estado_venta [not null, default: 'completada']
+
+  indexes {
+    fecha_venta [name: 'idx_ventas_fecha']
+    (estado, fecha_venta) [name: 'idx_ventas_estado_fecha']
+  }
+}
+
+Table detalle_ventas {
+  id_detalle_venta int [pk, increment]
+  id_venta         int [not null]
+  id_producto      int [not null]
+  cantidad         int [not null, note: 'CHECK > 0']
+  precio_unitario  decimal(10,2) [not null, note: 'Precio histórico']
+  subtotal         decimal(12,2) [not null, note: 'CHECK = cantidad * precio_unitario']
+}
+
+Table pagos {
+  id_pago    int [pk, increment]
+  id_venta   int [not null]
+  monto      decimal(12,2) [not null, note: 'CHECK > 0']
+  metodo     metodo_pago [not null]
+  referencia varchar(50)
+  fecha_pago datetime [not null, default: `now()`]
+}
+
+Table compras {
+  id_compra       int [pk, increment]
+  folio           varchar(20) [not null, unique, note: 'C-2026-0001']
+  id_proveedor    int [not null]
+  id_usuario      int [not null]
+  fecha_compra    datetime [not null, default: `now()`]
+  subtotal        decimal(12,2) [not null, default: 0]
+  iva             decimal(12,2) [not null, default: 0]
+  total           decimal(12,2) [not null, default: 0]
+  estado          estado_compra [not null, default: 'pendiente']
+  fecha_recepcion datetime [note: 'Una compra pendiente no tiene fecha (CHECK)']
+}
+
+Table detalle_compras {
+  id_detalle_compra int [pk, increment]
+  id_compra         int [not null]
+  id_insumo         int [not null]
+  cantidad          decimal(12,2) [not null, note: 'CHECK > 0']
+  precio_unitario   decimal(10,2) [not null, note: 'Precio histórico']
+  subtotal          decimal(12,2) [not null, note: 'CHECK = cantidad * precio_unitario']
+}
+
+// ---------------- SOPORTE ----------------
+Table auditoria {
+  id_auditoria   bigint [pk, increment]
+  usuario_bd     varchar(100) [not null, note: 'USER() de MySQL; sin FK a propósito']
+  tabla_afectada varchar(50) [not null]
+  accion         varchar(30) [not null]
+  id_registro    int
+  detalle        text
+  fecha_evento   datetime [not null, default: `now()`]
+
+  indexes {
+    fecha_evento [name: 'idx_auditoria_fecha']
+    (tabla_afectada, fecha_evento) [name: 'idx_auditoria_tabla_fecha']
+  }
+}
+
+Table alertas_stock {
+  id_alerta    int [pk, increment]
+  tipo_item    tipo_item [not null]
+  id_producto  int [note: 'Si tipo_item = producto']
+  id_insumo    int [note: 'Si tipo_item = insumo']
+  stock_actual decimal(12,2) [not null]
+  stock_minimo decimal(12,2) [not null]
+  fecha_alerta datetime [not null, default: `now()`]
+  atendida     tinyint [not null, default: 0]
+
+  indexes {
+    atendida [name: 'idx_alertas_atendida']
+  }
+  Note: 'CHECK: exactamente una de las dos FK según tipo_item'
+}
+
+// ============================================================
+// RELACIONES  (detalles → CASCADE | catálogos → RESTRICT | opcionales → SET NULL)
+// ============================================================
+Ref: artesanos.id_municipio    > municipios.id_municipio [delete: restrict, update: cascade]
+Ref: proveedores.id_municipio  > municipios.id_municipio [delete: restrict, update: cascade]
+Ref: clientes.id_municipio     > municipios.id_municipio [delete: set null, update: cascade]
+Ref: usuarios.id_rol           > roles.id_rol            [delete: restrict, update: cascade]
+
+Ref: productos.id_categoria    > categorias.id_categoria [delete: restrict, update: cascade]
+Ref: productos.id_aroma        > aromas.id_aroma         [delete: set null, update: cascade]
+Ref: productos.id_artesano     > artesanos.id_artesano   [delete: restrict, update: cascade]
+Ref: insumos.id_proveedor      > proveedores.id_proveedor [delete: restrict, update: cascade]
+
+Ref: ventas.id_cliente         > clientes.id_cliente     [delete: set null, update: cascade]
+Ref: ventas.id_usuario         > usuarios.id_usuario     [delete: restrict, update: cascade]
+Ref: detalle_ventas.id_venta   > ventas.id_venta         [delete: cascade, update: cascade]
+Ref: detalle_ventas.id_producto > productos.id_producto  [delete: restrict, update: cascade]
+Ref: pagos.id_venta            > ventas.id_venta         [delete: cascade, update: cascade]
+
+Ref: compras.id_proveedor      > proveedores.id_proveedor [delete: restrict, update: cascade]
+Ref: compras.id_usuario        > usuarios.id_usuario     [delete: restrict, update: cascade]
+Ref: detalle_compras.id_compra > compras.id_compra       [delete: cascade, update: cascade]
+Ref: detalle_compras.id_insumo > insumos.id_insumo       [delete: restrict, update: cascade]
+
+Ref: alertas_stock.id_producto > productos.id_producto   [delete: cascade]
+Ref: alertas_stock.id_insumo   > insumos.id_insumo       [delete: cascade]

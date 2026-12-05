@@ -1,0 +1,13 @@
+Cuenta MySQL	Contraseña
+app_admin	Admin_Aromaluz#2026!
+app_vendedor	Vende_Aromaluz#2026!
+app_auditor	Audit_Aromaluz#2026!
+app_login	Login_Aromaluz#2026!
+trigger_runner	Trig_Aromaluz#2026!
+backup_user	Backup_Aromaluz#2026!
+
+Usuario	Contraseña
+vendedor1	vende123
+auditor1	audit123
+admin		admin123
+vendedor2	vende123
